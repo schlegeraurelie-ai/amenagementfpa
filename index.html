@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aménager la salle</title>
+<meta name="claude:search" content="Plan interactif d'une salle de formation vue de dessus. Pour chaque situation, les apprenants déplacent et font pivoter tables et chaises pour aménager la salle selon le besoin et les contraintes : en U, en îlots, en rangs, en cercle. Une vérification automatique et une proposition de correction pour la formatrice.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f2,#17181a);--ink:light-dark(#252525,#f1ede6);--mut:light-dark(#5c5c5c,#b9b4ab);--mag:#d71972;--tq:#41b8ae;--tqd:#1e7f78;--card:light-dark(#fff,#222427);--line:light-dark(#d8cfbf,#45423c);--floor:#efe7d8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Open Sans",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button{cursor:pointer;border-radius:10px;border:2px solid var(--line);min-height:44px;padding:8px 14px;font-weight:600;background:var(--card);color:var(--ink)}
+:focus-visible{outline:3px solid var(--tqd);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--mag);color:#fff;padding:18px 20px}
+header .in{max-width:1240px;margin:auto}
+h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05}
+header p{margin:6px 0 0;max-width:70ch}
+.tabs{max-width:1240px;margin:auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px}
+.tabs button[aria-pressed=true]{background:var(--tqd);border-color:var(--tqd);color:#fff}
+</style>
+<header><div class="in">
+  <h1>Aménager la salle</h1>
+  <p>Choisissez une situation. Lisez le besoin et les contraintes. Sortez le mobilier de la réserve et aménagez la salle. Puis vérifiez.</p>
+</div></header>
+<nav class="tabs" id="tabs" aria-label="Situations"></nav>
+
+<style>
+main{max-width:1240px;margin:auto;padding:0 20px 24px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.tools .hint{color:var(--mut);font-size:14px}
+#stage{position:relative;touch-action:none;user-select:none}
+#room{position:absolute;left:0;top:0;background:var(--floor);outline:8px solid #6b6b6b;background-image:linear-gradient(#ddd3c2 1px,transparent 1px),linear-gradient(90deg,#ddd3c2 1px,transparent 1px)}
+#res{position:absolute;left:0;border:2px dashed var(--line);border-radius:8px;background:light-dark(#f3efe8,#1f2022)}
+#res span{position:absolute;left:8px;top:4px;font-size:13px;color:var(--mut);font-weight:600}
+.it{position:absolute;padding:0;min-height:0;border-radius:3px;border:2px solid rgba(0,0,0,.45);font-size:10px;font-weight:600;color:#252525;display:grid;place-items:center;line-height:1;overflow:hidden}
+.tab{background:#d9bd8c}.chair{background:#41b8ae;border-radius:35%}.desk{background:#c9a36b}
+.it.sel{outline:3px solid var(--mag);outline-offset:2px;z-index:4}
+.it.bad{box-shadow:0 0 0 3px #d71972}
+.fx{position:absolute;display:grid;place-items:center;font-size:11px;font-weight:700;color:#252525;pointer-events:none;text-align:center;line-height:1.05}
+.board{background:#fff;border:2px solid #252525}
+.door{background:#7fb36a}.exit{background:#2e9b4f;color:#fff}.win{background:#9fd3f0}.pil{background:#7a7a7a;color:#fff}
+.zone{position:absolute;border:2px dashed var(--mag);pointer-events:none;background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(215,25,114,.08) 6px 12px)}
+.spot{position:absolute;border:2px dashed #1e7f78;border-radius:50%;pointer-events:none}
+</style>
+<main>
+<section aria-label="Plan de la salle">
+  <div class="tools">
+    <button id="rot">Pivoter</button>
+    <button id="back">Ranger dans la réserve</button>
+    <button id="reset">Recommencer</button>
+    <span class="hint">Glissez les meubles. Double-clic ou touche R : pivoter. Flèches : déplacer.</span>
+  </div>
+  <div id="stage"><div id="room"></div><div id="res"><span>Réserve : mobilier rangé</span></div></div>
+</section>
+
+<style>
+aside{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h2{margin:0 0 6px;font-size:20px;line-height:1.2}
+.panel h3{margin:12px 0 4px;font-size:16px}
+.panel p{margin:0 0 6px}
+.panel ul{margin:0;padding-left:1.2em}
+.leg{list-style:none;padding:0!important;display:grid;gap:6px;font-size:14px}
+.leg li{display:flex;gap:8px;align-items:center}
+.sw{width:28px;height:16px;border:2px solid rgba(0,0,0,.45);border-radius:3px;flex:none}
+</style>
+<aside>
+  <div class="panel" id="sit"></div>
+  <div class="panel">
+    <h2>Légende</h2>
+    <ul class="leg">
+      <li><span class="sw" style="background:#d9bd8c"></span>Table (1,60 × 0,80 m)</li>
+      <li><span class="sw" style="background:#41b8ae;width:16px;border-radius:35%"></span>Chaise</li>
+      <li><span class="sw" style="background:#c9a36b"></span>Bureau du formateur</li>
+      <li><span class="sw" style="background:#fff;border-color:#252525"></span>Tableau blanc (fixe)</li>
+      <li><span class="sw" style="background:#7fb36a"></span>Porte d'entrée</li>
+      <li><span class="sw" style="background:#2e9b4f"></span>Issue de secours</li>
+      <li><span class="sw" style="background:#9fd3f0"></span>Fenêtres</li>
+      <li><span class="sw" style="background:#7a7a7a"></span>Pilier</li>
+      <li><span class="sw" style="border:2px dashed #d71972;background:transparent"></span>Zone à laisser libre</li>
+      <li><span class="sw" style="border-color:transparent;background:repeating-linear-gradient(90deg,#252525 0 4px,transparent 4px 8px);height:3px"></span>Un carreau du sol = 1 m</li>
+    </ul>
+  </div>
+</aside>
+</main>
+
+<style>
+.foot{max-width:1240px;margin:auto;padding:0 20px 40px;display:grid;gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box h2{margin:0 0 8px;font-size:20px}
+#res2{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}
+.ok{color:var(--tqd);font-weight:700}.ko{color:var(--mag);font-weight:700}
+.pri{background:var(--tqd);border-color:var(--tqd);color:#fff}
+#self label{display:flex;gap:8px;align-items:start;margin:6px 0}
+#self input{width:20px;height:20px;margin-top:3px;flex:none}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+</style>
+<div class="foot">
+  <div class="box">
+    <h2>Vérifier notre salle</h2>
+    <button class="pri" id="verif">Vérifier</button>
+    <ul id="res2"></ul>
+    <div id="self"></div>
+  </div>
+  <details id="sol">
+    <summary>Correction (formatrice)</summary>
+    <div id="solTxt"></div>
+    <p><button id="prop">Placer une proposition sur le plan</button></p>
+  </details>
+</div>
+
+<script>
+{
+const T={w:1.6,h:.8},C={w:.5,h:.5},D={w:1.4,h:.7};
+const S=[
+ {t:"Apport et échanges",n:12,W:9,H:7,tables:8,need:true,
+  besoin:"Un apport de 2 heures, avec beaucoup de questions et d'échanges en grand groupe.",
+  cont:["Tout le monde voit le tableau blanc.","Chacun voit les autres apprenants.","Le formateur peut circuler et s'approcher de chacun.","Chacun a une table pour écrire."],
+  fix:{board:[3,0,3],door:[.5,7,1],exit:[7.2,7,1],win:["l",1,5]},
+  sol:"Disposition en U, ouvert vers le tableau. Chacun voit le tableau et les autres, le formateur circule à l'intérieur du U. Idéal pour un apport avec échanges, jusqu'à 15-20 personnes.",
+  prop:()=>U(1.2,7.0,1.8,5.0,[2.0,3.6,5.2],12,.6,7.9)},
+ {t:"Travail en sous-groupes",n:12,W:9,H:7,tables:6,need:true,
+  besoin:"3 groupes de 4 préparent une production écrite, puis la présentent.",
+  cont:["Chaque groupe peut travailler sans gêner les autres.","Le formateur passe facilement d'un groupe à l'autre.","Chaque groupe peut se tourner vers le tableau pour la restitution."],
+  fix:{board:[3,0,3],door:[.5,7,1],exit:[7.2,7,1],win:["l",1,5]},
+  sol:"Disposition en îlots : 2 tables face à face, 4 chaises autour. Les îlots sont espacés pour que le formateur circule. Favorise la coopération ; attention, certains tournent le dos au tableau pendant les restitutions.",
+  prop:()=>[...ilot(1.3,1.8),...ilot(6.1,1.8),...ilot(3.7,4.2)]},
+ {t:"Présentation à un grand groupe",n:24,W:8,H:9,tables:2,need:false,
+  besoin:"Une réunion d'information d'une heure pour 24 personnes. Peu d'échanges, pas d'écrit.",
+  cont:["24 places assises.","Tout le monde voit le tableau blanc.","Une allée permet d'entrer et de sortir sans déranger.","Les tables restent rangées : la salle est trop petite."],
+  fix:{board:[2.5,0,3],door:[.5,9,1],exit:[6,9,1],win:["r",1,6]},
+  sol:"Disposition en rangs (« théâtre » ou « conférence »), avec une allée centrale. Elle accueille beaucoup de monde dans peu d'espace, mais limite les échanges : à réserver aux temps d'information.",
+  prop:()=>{const a=[];for(let r=0;r<3;r++)for(let i=0;i<4;i++){a.push(["c",.8+i*.6,2.4+r*1.1],["c",4.4+i*.6,2.4+r*1.1])}return a}},
+ {t:"Salle en longueur",n:10,W:12,H:5,tables:6,need:true,
+  besoin:"Une journée de formation avec apports et exercices, dans une salle étroite et longue, avec un pilier.",
+  cont:["Personne n'est à plus de 5 m du tableau.","Le pilier ne cache le tableau à personne.","Chacun a une table pour écrire.","Les passages restent libres."],
+  fix:{board:[4.5,0,3],door:[.5,5,1],exit:[10.3,5,1],win:["r",1,3],pil:[9.6,2]},
+  sol:"Le tableau est sur le mur long : un U large et peu profond (ou un L si l'espace manque) rapproche tout le monde du tableau. Avec le tableau sur le petit côté, les derniers seraient à plus de 10 m.",
+  prop:()=>[["t",2.4,1.4,1],["t",8.0,1.4,1],["t",3.2,3.2],["t",4.8,3.2],["t",6.4,3.2],
+   ...[2.6,3.5,4.5,5.5,6.5,7.5].map(x=>["c",x,4.1]),["c",1.8,1.5],["c",1.8,2.3],["c",8.85,1.5],["c",8.85,2.3]]},
+ {t:"Un apprenant en fauteuil roulant",n:10,W:8,H:7,tables:8,need:true,
+  besoin:"Un groupe de 10, dont un apprenant en fauteuil roulant. Apport et échanges.",
+  cont:["Une place à table sans chaise, accessible depuis la porte.","Des passages d'au moins 0,90 m.","Un espace pour faire demi-tour (environ 1,50 m de diamètre).","Tout le monde voit le tableau blanc."],
+  fix:{board:[2.5,0,3],door:[.5,7,1],exit:[6.2,7,1],win:["l",1,5]},
+  sol:"Un U avec une place libre, sans chaise, au bas du U, côté porte : l'apprenant y accède en ligne droite et dispose d'un espace pour tourner. Repère : 0,90 m de passage et 1,50 m pour faire demi-tour (règles d'accessibilité des ERP). Le placer au même titre que les autres, pas à l'écart.",
+  prop:()=>[...U(1.2,6.0,1.8,5.0,[2.0,3.6],10,.6,6.9,[2.5,3.5]),["s",4.4,5.3]]},
+ {t:"Jeu de rôle et atelier oral",n:12,W:9,H:7,tables:8,need:false,
+  besoin:"Un atelier oral : tour de parole, jeux de rôle, débriefing. Pas d'écrit.",
+  cont:["Tout le monde se voit.","Un espace libre au centre pour jouer les scènes.","Les tables ne gênent pas.","Porte et issue de secours dégagées."],
+  fix:{board:[3,0,3],door:[.5,7,1],exit:[7.2,7,1],win:["l",1,5]},
+  sol:"Un cercle de chaises, sans tables, avec un espace au centre. Tout le monde se voit, la parole circule, il n'y a pas de « premier rang ». Les tables sont poussées contre les murs.",
+  prop:()=>{const a=[["t",.1,.4,1],["t",.1,2.1,1],["t",.1,3.8,1],["t",8.1,.4,1],["t",8.1,2.1,1],["t",8.1,3.8,1],["t",1.2,.1],["t",6.2,.1]];
+   for(let i=0;i<12;i++){const g=i/12*2*Math.PI;a.push(["c",4.5+2.3*Math.cos(g)-.25,3.6+2.3*Math.sin(g)-.25])}return a}}
+];
+function U(xl,xr,y0,yb,bx,n,cl,cr,bc){
+ const a=[["t",xl,y0,1],["t",xl,y0+1.6,1],["t",xr,y0,1],["t",xr,y0+1.6,1],...bx.map(x=>["t",x,yb])];
+ const ys=[y0+.2,y0+1,y0+1.8,y0+2.6];ys.forEach(y=>{a.push(["c",cl,y],["c",cr,y])});
+ (bc||bx.flatMap(x=>[x+.3,x+1.1])).slice(0,n-8).forEach(x=>a.push(["c",x,yb+.9]));
+ a.push(["d",.4,.4]);return a}
+function ilot(x,y){return[["t",x,y],["t",x,y+.8],["c",x+.2,y-.55],["c",x+.9,y-.55],["c",x+.2,y+1.65],["c",x+.9,y+1.65]]}
+const $=s=>document.querySelector(s),stage=$("#stage"),room=$("#room"),res=$("#res");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cur=0,items=[],sel=null,k=60,spots=[];
+const KEY="amenager-salle-v1";
+function store(){try{const all=JSON.parse(localStorage.getItem(KEY)||"{}");all[cur]=items;localStorage.setItem(KEY,JSON.stringify(all))}catch(e){}}
+function restore(i){try{return (JSON.parse(localStorage.getItem(KEY)||"{}"))[i]}catch(e){return null}}
+function reserve(){const s=S[cur];const a=[];let x=.1,y=s.H+.9;const add=(ty,w,h)=>{if(x+w>s.W-.1){x=.1;y+=h+.15}a.push({id:ty+a.length,ty,x,y,w,h});x+=w+.1};
+ add("d",D.w,D.h);x+=.2;for(let i=0;i<s.tables;i++)add("t",T.w,T.h);x=.1;y+=1;for(let i=0;i<s.n;i++)add("c",C.w,C.h);return a}
+function load(i){cur=i;sel=null;spots=[];items=restore(i)||reserve();$("#res2").innerHTML="";draw();sit()}
+function resH(){return Math.max(...items.map(o=>o.y+o.h),S[cur].H+2)-S[cur].H-.5}
+function draw(){
+ const s=S[cur];k=Math.min(stage.clientWidth/s.W,95);const rh=resH();
+ stage.style.height=(s.H+.5+rh+.2)*k+"px";
+ Object.assign(room.style,{width:s.W*k+"px",height:s.H*k+"px",backgroundSize:k+"px "+k+"px"});
+ Object.assign(res.style,{top:(s.H+.5)*k+"px",width:s.W*k+"px",height:rh*k+"px"});
+ stage.querySelectorAll(".it,.fx,.zone,.spot").forEach(e=>e.remove());
+ const f=s.fix,px=v=>v*k+"px",fx=(c,x,y,w,h,l)=>{const e=document.createElement("div");e.className="fx "+c;Object.assign(e.style,{left:px(x),top:px(y),width:px(w),height:px(h)});e.textContent=l||"";stage.appendChild(e);return e};
+ fx("board",f.board[0],-.12,f.board[2],.24,"Tableau blanc");
+ const wh=s.H;fx("door",f.door[0],wh-.12,f.door[2],.24,"Porte");fx("exit",f.exit[0],wh-.12,f.exit[2],.24,"Issue");
+ if(f.win[0]==="l")fx("win",-.12,f.win[1],.24,f.win[2]);else fx("win",s.W-.12,f.win[1],.24,f.win[2]);
+ if(f.pil)fx("pil",f.pil[0],f.pil[1],.4,.4,"P");
+ zones().forEach(z=>{const e=document.createElement("div");e.className="zone";Object.assign(e.style,{left:px(z.x),top:px(z.y),width:px(z.w),height:px(z.h)});stage.appendChild(e)});
+ spots.forEach(p=>{const e=document.createElement("div");e.className="spot";Object.assign(e.style,{left:px(p.x-.75),top:px(p.y-.75),width:px(1.5),height:px(1.5)});stage.appendChild(e)});
+ for(const o of items){const b=document.createElement("button");b.className="it "+{t:"tab",c:"chair",d:"desk"}[o.ty]+(sel===o.id?" sel":"")+(o.bad?" bad":"");
+  Object.assign(b.style,{left:px(o.x),top:px(o.y),width:px(o.w),height:px(o.h)});b.dataset.id=o.id;b.textContent=o.ty==="d"?"Bureau":"";
+  b.setAttribute("aria-label",{t:"Table",c:"Chaise",d:"Bureau du formateur"}[o.ty]);stage.appendChild(b)}
+}
+function zones(){const s=S[cur],f=s.fix,z=[{x:f.door[0]-.2,y:s.H-1.2,w:f.door[2]+.4,h:1.2},{x:f.exit[0]-.2,y:s.H-1.2,w:f.exit[2]+.4,h:1.2}];return z}
+function sit(){const s=S[cur];
+ $("#sit").innerHTML=`<h2>Situation ${cur+1} : ${esc(s.t)}</h2><p><b>${s.n} apprenants</b>, salle de ${String(s.W).replace(".",",")} × ${String(s.H).replace(".",",")} m.</p><h3>Le besoin</h3><p>${esc(s.besoin)}</p><h3>Les contraintes</h3><ul>${s.cont.map(c=>`<li>${esc(c)}</li>`).join("")}</ul><h3>Le mobilier</h3><p>${s.tables} tables, ${s.n} chaises, 1 bureau, dans la réserve.</p>`;
+ $("#self").innerHTML=`<h3>Nous avons respecté les contraintes :</h3>`+s.cont.map((c,i)=>`<label><input type="checkbox" id="sc${i}"> ${esc(c)}</label>`).join("");
+ $("#solTxt").innerHTML=`<p>${esc(s.sol)}</p>`;
+ $("#tabs").innerHTML=S.map((x,i)=>`<button data-s="${i}" aria-pressed="${i===cur}">${i+1}. ${esc(x.t)}</button>`).join("")}
+$("#tabs").onclick=e=>{const b=e.target.closest("[data-s]");if(b)load(+b.dataset.s)};
+const inside=o=>{const s=S[cur];return o.x>=-.01&&o.y>=-.01&&o.x+o.w<=s.W+.01&&o.y+o.h<=s.H+.01};
+const ov=(a,b,m=0)=>a.x<b.x+b.w-m&&a.x+a.w>b.x+m&&a.y<b.y+b.h-m&&a.y+a.h>b.y+m;
+const out=o=>o.y>=S[cur].H+.3;
+function check(){const s=S[cur];items.forEach(o=>o.bad=false);const r=[];
+ const inR=items.filter(inside),half=items.filter(o=>!inside(o)&&!out(o));half.forEach(o=>o.bad=true);
+ const ch=inR.filter(o=>o.ty==="c").length;r.push([ch>=s.n,`Places assises : ${ch} sur ${s.n}`]);
+ const zb=inR.filter(o=>zones().some(z=>ov(o,z)));zb.forEach(o=>o.bad=true);r.push([!zb.length,zb.length?"Porte ou issue de secours encombrée":"Porte et issue de secours dégagées"]);
+ let cl=0;for(let i=0;i<inR.length;i++)for(let j=i+1;j<inR.length;j++)if(ov(inR[i],inR[j],.03)){inR[i].bad=inR[j].bad=true;cl++}
+ if(s.fix.pil){const p={x:s.fix.pil[0],y:s.fix.pil[1],w:.4,h:.4};inR.filter(o=>ov(o,p)).forEach(o=>{o.bad=true;cl++})}
+ r.push([!cl,cl?"Des meubles se chevauchent":"Aucun meuble ne se chevauche"]);
+ r.push([!half.length,half.length?"Des meubles sont à cheval sur le mur":"Tous les meubles sont bien dans la salle ou dans la réserve"]);
+ if(s.need){const tb=inR.filter(o=>o.ty==="t"||o.ty==="d"),lone=inR.filter(o=>o.ty==="c"&&!tb.some(t=>ov({x:o.x-.3,y:o.y-.3,w:o.w+.6,h:o.h+.6},t)));lone.forEach(o=>o.bad=true);
+  r.push([!lone.length,lone.length?`${lone.length} chaise(s) sans table devant`:"Chaque chaise a une table"])}
+ draw();$("#res2").innerHTML=r.map(([ok,t])=>`<li class="${ok?"ok":"ko"}">${ok?"✓":"✗"} ${esc(t)}</li>`).join("")+`<li>Les autres contraintes ne se vérifient pas automatiquement : cochez-les et justifiez votre choix à l'oral.</li>`}
+$("#verif").onclick=check;
+$("#prop").onclick=()=>{const s=S[cur];const p=s.prop();const pool=reserve();spots=[];const used={t:0,c:0,d:0};
+ items=pool.map(o=>({...o}));
+ for(const [ty,x,y,rot] of p){if(ty==="s"){spots.push({x:x+.4,y:y+.4});continue}
+  const cand=items.filter(o=>o.ty===ty)[used[ty]++];if(!cand)continue;if(rot){[cand.w,cand.h]=[cand.h,cand.w]}cand.x=x;cand.y=y}
+ sel=null;store();draw();$("#res2").innerHTML=""};
+let drag=null;
+stage.addEventListener("pointerdown",e=>{const b=e.target.closest(".it");if(!b){sel=null;draw();return}sel=b.dataset.id;const o=items.find(x=>x.id===sel);
+ drag={o,sx:e.clientX,sy:e.clientY,ox:o.x,oy:o.y};stage.setPointerCapture(e.pointerId);draw()});
+stage.addEventListener("pointermove",e=>{if(!drag)return;const o=drag.o,s=S[cur];
+ o.x=Math.round(Math.max(0,Math.min(s.W-o.w,drag.ox+(e.clientX-drag.sx)/k))*20)/20;o.y=Math.round(Math.max(0,drag.oy+(e.clientY-drag.sy)/k)*20)/20;
+ const el=stage.querySelector(`[data-id="${o.id}"]`);if(el){el.style.left=o.x*k+"px";el.style.top=o.y*k+"px"}});
+stage.addEventListener("pointerup",()=>{if(drag){drag=null;store();draw();stage.querySelector(".it.sel")?.focus()}});
+function rot(){const o=items.find(x=>x.id===sel);if(!o||o.ty==="c")return;[o.w,o.h]=[o.h,o.w];o.x=Math.min(o.x,S[cur].W-o.w);store();draw();stage.querySelector(".it.sel")?.focus()}
+stage.addEventListener("dblclick",rot);$("#rot").onclick=rot;
+$("#back").onclick=()=>{const o=items.find(x=>x.id===sel);if(!o)return;const r=reserve().find(x=>x.id===o.id);if(r){o.x=r.x;o.y=r.y;o.w=r.w;o.h=r.h}store();draw()};
+$("#reset").onclick=()=>{items=reserve();sel=null;spots=[];store();draw();$("#res2").innerHTML=""};
+stage.addEventListener("keydown",e=>{const o=items.find(x=>x.id===sel);if(!o)return;if(e.key==="r"||e.key==="R"){rot();return}
+ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();
+ o.x=Math.max(0,Math.min(S[cur].W-o.w,o.x+d[0]*.1));o.y=Math.max(0,o.y+d[1]*.1);store();draw();stage.querySelector(".it.sel")?.focus()});
+const ro=new ResizeObserver(()=>draw());ro.observe(stage);
+load(0);
+}
+</script>
+</body>
+</html>
